@@ -1,0 +1,26 @@
+{
+  "name": "firelit-tower-defense",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Firelit 90s hand-drawn cel-shaded isometric 3D tower defense game built with TypeScript, Vite, Three.js, and Web Audio.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "deploy": "npm run build && wrangler deploy"
+  },
+  "dependencies": {
+    "@fontsource/cinzel": "^5.2.8",
+    "@fontsource/philosopher": "^5.2.8",
+    "three": "^0.181.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.181.0",
+    "typescript": "^5.9.3",
+    "vite": "^6.3.5",
+    "vitest": "^3.2.4",
+    "wrangler": "^4.50.0"
+  }
+}
