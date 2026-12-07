@@ -26,6 +26,12 @@ function bootstrap(): void {
     app.resize(window.innerWidth, window.innerHeight);
   };
   window.addEventListener('resize', handleResize);
+  const appRoot = document.getElementById('app');
+  let resizeObserver: ResizeObserver | null = null;
+  if (appRoot && typeof ResizeObserver !== 'undefined') {
+    resizeObserver = new ResizeObserver(() => handleResize());
+    resizeObserver.observe(appRoot);
+  }
   handleResize();
 
   // Expose debug handle solely for deterministic browser inspection if needed
@@ -34,6 +40,7 @@ function bootstrap(): void {
   app.start();
 
   window.addEventListener('beforeunload', () => {
+    resizeObserver?.disconnect();
     input.dispose();
     app.dispose();
   });

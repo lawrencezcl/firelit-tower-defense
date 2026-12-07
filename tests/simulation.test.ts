@@ -161,6 +161,41 @@ describe('Firelit Tower Defense — Towers, Economy & Combat', () => {
   });
 });
 
+describe('Firelit Tower Defense — Chapter Selection', () => {
+  it('starts on any chapter with a war chest and does not re-trigger crumble before the boss wave is cleared', () => {
+    for (const idx of [1, 2, 3]) {
+      const sim = new BattleSim();
+      sim.startNewGame(idx);
+      expect(sim.levelNumber).toBe(idx + 1);
+      expect(sim.levelIndex).toBe(idx);
+      expect(sim.wave).toBe(idx * 5);
+      expect(sim.gold).toBe(INITIAL_GOLD + idx * 170);
+      expect(sim.lives).toBe(INITIAL_LIVES);
+      expect(sim.phase).toBe('playing');
+      expect(sim.currentLevel.id).toBe(LEVELS[idx].id);
+      // Wave counter sits on the previous boss wave: must not crumble prematurely
+      for (let i = 0; i < 10; i++) sim.step(0.05);
+      expect(sim.phase).toBe('playing');
+      expect(sim.levelNumber).toBe(idx + 1);
+
+      // Clearing this chapter's boss wave still triggers the crumble
+      sim.wave = (idx + 1) * 5;
+      sim.waveActive = true;
+      sim.waveQueue = [];
+      sim.enemies = [];
+      sim.step(0.05);
+      expect(sim.phase).toBe('transition_crumble');
+    }
+
+    // Default start remains Chapter I
+    const first = new BattleSim();
+    first.startNewGame();
+    expect(first.levelNumber).toBe(1);
+    expect(first.wave).toBe(0);
+    expect(first.gold).toBe(INITIAL_GOLD);
+  });
+});
+
 type SpawnableSim = {
   spawnEnemy(type: EnemyType, laneBias: number, pathDist?: number): BattleSim['enemies'][number];
 };

@@ -253,11 +253,6 @@ export class PostProcessPipeline {
           // Subtle 90s film contrast curve
           col = smoothstep(0.0, 1.0, col) * 0.18 + col * 0.82;
 
-          // 24fps animated celluloid film grain
-          float frameStep = floor(uTime * 24.0);
-          float grain = filmGrain(gl_FragCoord.xy, mod(frameStep, 4096.0)) * 0.032;
-          col += vec3(grain);
-
           // Soft atmospheric vignette
           vec2 dCenter = (vUv - 0.5) * vec2(1.05, 1.18);
           float vig = 1.0 - dot(dCenter, dCenter) * 0.46;
@@ -265,6 +260,11 @@ export class PostProcessPipeline {
 
           // Proper linear-to-sRGB output conversion after post-processing HalfFloat render target
           col = pow(clamp(col, 0.0, 1.0), vec3(1.0 / 2.2));
+
+          // 24fps animated celluloid film grain applied in sRGB space (subtle, no dark-sky amplification)
+          float frameStep = floor(uTime * 24.0);
+          float grain = filmGrain(gl_FragCoord.xy, mod(frameStep, 4096.0)) * 0.022;
+          col = clamp(col + vec3(grain), 0.0, 1.0);
           gl_FragColor = vec4(col, 1.0);
         }
       `,

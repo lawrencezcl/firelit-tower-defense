@@ -128,10 +128,12 @@ export class DioramaBuilder {
     // Wet reflective puddles ONLY (strictly matte everywhere else)
     this.puddleMaterial = new THREE.MeshStandardMaterial({
       color: p.streamColor,
-      roughness: 0.14,
-      metalness: 0.25,
+      emissive: new THREE.Color(p.beaconTint),
+      emissiveIntensity: 0.06,
+      roughness: 0.1,
+      metalness: 0.35,
       transparent: true,
-      opacity: 0.56,
+      opacity: 0.62,
     });
 
     this.disposableMats.push(
@@ -834,6 +836,12 @@ export class DioramaBuilder {
     if (this.streamMesh) {
       const mat = this.streamMesh.material as THREE.MeshStandardMaterial;
       mat.emissiveIntensity = 0.12 + 0.06 * Math.sin(time * 2.1);
+    }
+
+    // Wet puddles catch warm firelight shimmer (fades with the beacon)
+    if (this.puddleMaterial) {
+      const shimmer = 0.5 + 0.5 * Math.sin(time * 5.3) * Math.cos(time * 2.7 + 1.3);
+      this.puddleMaterial.emissiveIntensity = 0.04 + (0.03 + 0.05 * shimmer) * lifeScale;
     }
 
     // Banner flutter in night wind

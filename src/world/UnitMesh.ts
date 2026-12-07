@@ -181,11 +181,18 @@ export class EnemyVisual {
       color: e.isBoss ? 0xff7722 : e.type === 'knight' ? 0x7ae2ff : 0xffbd4a,
     });
 
-    const addGlowingEyes = (parent: THREE.Object3D, xSpread: number, y: number, z: number, size = 0.036) => {
+    const addGlowingEyes = (
+      parent: THREE.Object3D,
+      xSpread: number,
+      y: number,
+      z: number,
+      size = 0.036,
+      mat: THREE.Material = eyeMat
+    ) => {
       const geo = new THREE.SphereGeometry(size, 6, 5);
-      const l = new THREE.Mesh(geo, eyeMat);
+      const l = new THREE.Mesh(geo, mat);
       l.position.set(-xSpread, y, z);
-      const r = new THREE.Mesh(geo, eyeMat);
+      const r = new THREE.Mesh(geo, mat);
       r.position.set(xSpread, y, z);
       parent.add(l, r);
     };
@@ -219,6 +226,31 @@ export class EnemyVisual {
       this.bodyPivot.add(skull);
       addGlowingEyes(this.bodyPivot, 0.055 * scale, 0.79 * scale, 0.12 * scale, 0.03 * scale);
 
+      // Crisp jawbone shadow under the skull
+      const shadowMat = createCelMaterial({ color: 0x1b1824, shadowTint: 0x07080e });
+      const jaw = new THREE.Mesh(new THREE.BoxGeometry(0.15 * scale, 0.04 * scale, 0.11 * scale), shadowMat);
+      jaw.position.set(0, 0.675 * scale, 0.085 * scale);
+      this.bodyPivot.add(jaw);
+
+      // Tattered dark shoulder collar + cape hanging behind the shoulders
+      const capeMat = createCelMaterial({ color: isKnight ? 0x1d2430 : 0x231e2c, shadowTint: 0x07080e });
+      const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.17 * scale, 0.22 * scale, 0.07 * scale, 7), capeMat);
+      collar.position.y = 0.66 * scale;
+      addInkOutline(collar, 0.012);
+      this.bodyPivot.add(collar);
+      const cape = new THREE.Mesh(new THREE.BoxGeometry(0.34 * scale, 0.36 * scale, 0.03), capeMat);
+      cape.position.set(0, 0.5 * scale, -0.15 * scale);
+      cape.rotation.x = 0.12;
+      this.bodyPivot.add(cape);
+      const tatterGeo = new THREE.ConeGeometry(0.05 * scale, 0.16 * scale, 4);
+      for (let i = 0; i < 3; i++) {
+        const tatter = new THREE.Mesh(tatterGeo, capeMat);
+        tatter.rotation.x = Math.PI + 0.12;
+        tatter.rotation.z = (i - 1) * 0.14;
+        tatter.position.set((i - 1) * 0.11 * scale, (0.24 - (i === 1 ? 0.05 : 0)) * scale, -0.155 * scale);
+        this.bodyPivot.add(tatter);
+      }
+
       if (isKnight) {
         // Horned Iron Helm + Huge Tower Shield
         const helm = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.17, 0.2, 7), ragMat);
@@ -239,6 +271,23 @@ export class EnemyVisual {
         towerShield.rotation.y = -0.35;
         towerShield.castShadow = true;
         addInkOutline(towerShield, 0.018);
+        // Metallic rim + central boss so the shield reads as armored plate
+        const steelMat = createCelMaterial({ color: 0xb4c2d3, shadowTint: 0x1a2438 });
+        const rimH = new THREE.BoxGeometry(0.42, 0.035, 0.1);
+        const rimV = new THREE.BoxGeometry(0.035, 0.62, 0.1);
+        const rimTop = new THREE.Mesh(rimH, steelMat);
+        rimTop.position.y = 0.3;
+        const rimBot = new THREE.Mesh(rimH, steelMat);
+        rimBot.position.y = -0.3;
+        const rimL = new THREE.Mesh(rimV, steelMat);
+        rimL.position.x = -0.195;
+        const rimR = new THREE.Mesh(rimV, steelMat);
+        rimR.position.x = 0.195;
+        const boss = new THREE.Mesh(new THREE.SphereGeometry(0.085, 8, 6), steelMat);
+        boss.scale.z = 0.55;
+        boss.position.z = 0.055;
+        addInkOutline(boss, 0.01);
+        towerShield.add(rimTop, rimBot, rimL, rimR, boss);
         this.bodyPivot.add(towerShield);
       }
 
@@ -297,7 +346,21 @@ export class EnemyVisual {
       this.limbL = tail;
       this.bodyPivot.add(tail);
 
-      addGlowingEyes(this.bodyPivot, 0.06, 0.25, 0.28, 0.032);
+      // Pointed ears
+      const earGeo = new THREE.ConeGeometry(0.06, 0.15, 5);
+      for (const sx of [-1, 1]) {
+        const ear = new THREE.Mesh(earGeo, furMat);
+        ear.position.set(sx * 0.1, 0.4, 0.17);
+        ear.rotation.z = -sx * 0.3;
+        ear.rotation.x = -0.15;
+        this.bodyPivot.add(ear);
+      }
+
+      // Glowing crimson-amber eyes
+      const ratEyeMat = new THREE.MeshBasicMaterial({ color: 0xff3a1c });
+      addGlowingEyes(this.bodyPivot, 0.065, 0.26, 0.29, 0.042, ratEyeMat);
+      const ratPupilMat = new THREE.MeshBasicMaterial({ color: 0xffb040 });
+      addGlowingEyes(this.bodyPivot, 0.065, 0.26, 0.32, 0.02, ratPupilMat);
     } else if (this.isSlime) {
       const sc = e.type === 'small_slime' ? 0.62 : 1.05;
       const gooMat = createCelMaterial({
@@ -346,6 +409,27 @@ export class EnemyVisual {
       wingL.castShadow = true;
       addInkOutline(wingL, 0.012);
 
+      // Angled, swept wing tips (flap with the wings)
+      const tipGeo = new THREE.ConeGeometry(0.07, 0.24, 4);
+      const tipR = new THREE.Mesh(tipGeo, batMat);
+      tipR.scale.y = 1;
+      tipR.rotation.set(0, 0.5, -Math.PI / 2 + 0.25);
+      tipR.position.set(0.55, 0.0, -0.02);
+      wingR.add(tipR);
+      const tipL = new THREE.Mesh(tipGeo, batMat);
+      tipL.rotation.set(0, -0.5, Math.PI / 2 - 0.25);
+      tipL.position.set(-0.55, 0.0, -0.02);
+      wingL.add(tipL);
+
+      // Pointed bat ears
+      const batEarGeo = new THREE.ConeGeometry(0.05, 0.16, 4);
+      for (const sx of [-1, 1]) {
+        const ear = new THREE.Mesh(batEarGeo, batMat);
+        ear.position.set(sx * 0.08, 0.2, 0.1);
+        ear.rotation.z = -sx * 0.22;
+        this.bodyPivot.add(ear);
+      }
+
       this.wingL = wingL;
       this.wingR = wingR;
       this.bodyPivot.add(wingL, wingR);
@@ -380,6 +464,41 @@ export class EnemyVisual {
       );
       core.position.set(0, 1.08, 0.26);
       this.bodyPivot.add(core);
+
+      // Tattered dark pauldrons + shoulder cape framing the flaming ribcage
+      const pauldronGeo = new THREE.DodecahedronGeometry(0.26, 0);
+      const tatterGeo = new THREE.ConeGeometry(0.07, 0.3, 4);
+      for (const sx of [-1, 1]) {
+        const pauldron = new THREE.Mesh(pauldronGeo, armorMat);
+        pauldron.scale.set(1.15, 0.8, 1.0);
+        pauldron.position.set(sx * 0.56, 1.5, 0);
+        pauldron.castShadow = true;
+        addInkOutline(pauldron, 0.022);
+        this.bodyPivot.add(pauldron);
+
+        const spike = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.3, 5), giantMat);
+        spike.position.set(sx * 0.62, 1.74, 0);
+        spike.rotation.z = -sx * 0.5;
+        this.bodyPivot.add(spike);
+
+        for (let i = 0; i < 3; i++) {
+          const tatter = new THREE.Mesh(tatterGeo, armorMat);
+          tatter.rotation.x = Math.PI;
+          tatter.rotation.z = sx * (i - 1) * 0.12;
+          tatter.position.set(sx * (0.5 + i * 0.07), 1.2 - (i === 1 ? 0.06 : 0), 0.0);
+          this.bodyPivot.add(tatter);
+        }
+      }
+      const bossCape = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.8, 0.05), armorMat);
+      bossCape.position.set(0, 1.18, -0.38);
+      bossCape.rotation.x = 0.1;
+      this.bodyPivot.add(bossCape);
+      for (let i = 0; i < 5; i++) {
+        const tatter = new THREE.Mesh(tatterGeo, armorMat);
+        tatter.rotation.x = Math.PI + 0.1;
+        tatter.position.set((i - 2) * 0.2, 0.68 - (i % 2) * 0.07, -0.4);
+        this.bodyPivot.add(tatter);
+      }
 
       const head = new THREE.Mesh(new THREE.DodecahedronGeometry(0.28, 0), giantMat);
       head.position.set(0, 1.72, 0.08);

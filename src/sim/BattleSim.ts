@@ -101,17 +101,18 @@ export class BattleSim {
     this.waveActive = false;
   }
 
-  startNewGame(): void {
+  startNewGame(startLevelIdx = 0): void {
+    const idx = Math.max(0, Math.min(3, Math.floor(Number.isFinite(startLevelIdx) ? startLevelIdx : 0)));
     this.lives = INITIAL_LIVES;
     this.maxLives = INITIAL_LIVES;
-    this.gold = INITIAL_GOLD;
-    this.wave = 0;
+    this.gold = INITIAL_GOLD + idx * 170;
+    this.wave = idx * 5;
     this.kills = 0;
     this.score = 0;
-    this.levelNumber = 1;
+    this.levelNumber = idx + 1;
     this.gameOverBeatTimer = 0;
-    this.lastTransitionedBossWave = 0;
-    this.loadLevel(0);
+    this.lastTransitionedBossWave = this.wave;
+    this.loadLevel(idx);
     this.phase = 'playing';
     this.nextWaveCountdown = 2.0;
     this.showBanner(this.currentLevel.palette.name, this.currentLevel.palette.subtitle, 3.6);

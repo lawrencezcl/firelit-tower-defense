@@ -126,6 +126,12 @@ export class HUDController {
           <div class="story-controls-hint">
             Tap pads or press <b>1–4</b> to build • <b>Space</b> calls waves early • Mouse, Touch &amp; Gamepad supported
           </div>
+          <div class="chapter-selector" id="chapter-selector" role="radiogroup" aria-label="Chapter">
+            <button class="chapter-btn selected" data-chapter="0" type="button" role="radio" aria-checked="true">I. Mountain Pass</button>
+            <button class="chapter-btn" data-chapter="1" type="button" role="radio" aria-checked="false">II. Sunken Bog</button>
+            <button class="chapter-btn" data-chapter="2" type="button" role="radio" aria-checked="false">III. Ashen Caldera</button>
+            <button class="chapter-btn" data-chapter="3" type="button" role="radio" aria-checked="false">IV. Frostbite</button>
+          </div>
           <button class="primary-cta" id="btn-start-game" type="button">Light the Beacon</button>
         </div>
       </div>
@@ -171,9 +177,23 @@ export class HUDController {
   }
 
   private bindEvents(): void {
-    this.q('#btn-start-game').addEventListener('click', () => {
+    let selectedChapter = 0;
+    const chapterBtns = Array.from(this.root.querySelectorAll<HTMLElement>('.chapter-btn'));
+    chapterBtns.forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        selectedChapter = Number(btn.getAttribute('data-chapter')) || 0;
+        chapterBtns.forEach((b) => {
+          const on = b === btn;
+          b.classList.toggle('selected', on);
+          b.setAttribute('aria-checked', on ? 'true' : 'false');
+        });
+      });
+    });
+    this.q('#btn-start-game').addEventListener('click', (e) => {
+      e.stopPropagation();
       this.app.sound.unlock();
-      this.app.sim.startNewGame();
+      this.app.sim.startNewGame(selectedChapter);
     });
     this.q('#btn-retry-game').addEventListener('click', () => {
       this.app.sound.unlock();
